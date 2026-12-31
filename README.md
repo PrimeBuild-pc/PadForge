@@ -21,7 +21,7 @@
     <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2ea44f?style=plastic"></a>
     <a href="https://ko-fi.com/primebuild"><img alt="Support on Ko-fi" src="https://img.shields.io/badge/Support-Ko--fi-FF5E5B?style=plastic&amp;logo=ko-fi&amp;logoColor=white"></a>
   </p>
-  <p><a href="#-features">Features</a> · <a href="#-install">Install</a> · <a href="#-how-input-hiding-works-and-its-limit">Input hiding</a> · <a href="#-build-from-source">Build</a> · <a href="#-testing-on-a-machine-you-also-game-on">Testing</a> · <a href="#-support-the-project">Support</a></p>
+  <p><a href="#-features">Features</a> · <a href="#-install">Install</a> · <a href="#-how-it-works">How it works</a> · <a href="#-how-input-hiding-works-and-its-limit">Input hiding</a> · <a href="#-build-from-source">Build</a> · <a href="#-testing-on-a-machine-you-also-game-on">Testing</a> · <a href="#-support-the-project">Support</a></p>
 </div>
 
 <p align="center"><img src="docs/screens/overview.png" alt="PadForge Overview page with the live controller view" width="900"></p>
@@ -62,9 +62,31 @@ The controller renders were generated for PadForge with Higgsfield (Z Image) and
 
 Requirements: Windows 10 1809 or later, or Windows 11, x64.
 
+## 🧭 How it works
+
+One press, from your keyboard or mouse to the game. **Hiding** is active only while the pad is sending and **Hide keys and clicks** is on.
+
+```mermaid
+flowchart TD
+    K["Mapped or unmapped key / mouse button"] --> H{"Low-level hook<br/>hiding active and input mapped?"}
+    H -->|"yes, swallow"| S["PadForge remembers it as pressed<br/>Windows and the game do not get it"]
+    H -->|"no, pass on"| W["Windows"]
+    W --> G["Game"]
+    S --> E["Engine thread, every 4 ms<br/>maps keys, buttons and mouse to pad controls"]
+    W -->|"GetAsyncKeyState"| E
+    M["Mouse motion"] -->|"Raw Input"| E
+    M -.->|"games using Raw Input still see it"| G
+    E --> Q{"Controller connected and<br/>PadForge not in front?"}
+    Q -->|yes| V["ViGEmBus virtual pad<br/>Xbox 360 or DualShock 4"]
+    V --> G
+    Q -->|no| P["Nothing sent<br/>(one neutral report when output pauses)"]
+```
+
+Wheel notches have no key state, so the mouse hook turns each one into a short press. The toggle key (F8 by default) is a separate global hotkey that connects or disconnects the pad and is never hidden.
+
 ## 🔒 How input hiding works, and its limit
 
-PadForge reads mouse motion with Raw Input and keys with `GetAsyncKeyState`. While the pad is sending and **Hide keys and clicks** is on, low-level keyboard and mouse hooks swallow mapped keys, mapped mouse buttons, mapped wheel notches and cursor movement. PadForge keeps its own state for the keys it swallows, so the pad still sees them.
+While hiding is active, low-level keyboard and mouse hooks swallow mapped keys, mapped mouse buttons, mapped wheel notches and cursor movement. PadForge keeps its own state for what it swallows, so the pad still sees it.
 
 A release is swallowed only when its press was, so a key never sticks down in Windows when hiding switches on or off. When PadForge comes to the front, sending pauses and hiding stops.
 
